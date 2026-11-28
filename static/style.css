@@ -9,9 +9,9 @@
     --bg-deep: #050b18;
     --panel: #0a1429;
     --panel-2: #0e1930;
-    --border: #172642;
+    --border: #3c2785;
     --text: #f8fafc;
-    --muted: #8491a9;
+    --muted: #bfcbe4;
     --purple: #8d3fff;
     --purple-light: #b865ff;
     --pink: #ff3b7f;
@@ -125,12 +125,12 @@ h3,
 }
 
 .topbar h1 {
-    font-size: 28px;
+    font-size: 40px;
 }
 
 .topbar p {
-    margin-top: 5px;
-    color: #7d89a6;
+    margin-top: 8px;
+    color: #d0d8f8;
 }
 
 .round-box {
@@ -155,7 +155,7 @@ h3,
 }
 
 .summary-card p {
-    color: #71809c;
+    color: #bfcbe4;
     font-size: 12px;
     margin-bottom: 8px;
 }
@@ -213,8 +213,8 @@ table {
 th {
     text-align: left;
     padding: 12px;
-    font-size: 11px;
-    color: #66738d;
+    font-size: 15px;
+    color: #8b3bcc;
     border-bottom: 1px solid var(--border);
 }
 
@@ -400,7 +400,7 @@ tbody tr:hover {
 }
 
 .team-page-card {
-    background: linear-gradient(145deg, #0d1830, #0a1328);
+    background: linear-gradient(145deg, #100d30, #0e0a27);
     border: 1px solid var(--border);
     border-radius: 14px;
     padding: 22px;
@@ -419,7 +419,7 @@ tbody tr:hover {
     justify-content: space-between;
     gap: 10px;
     padding: 8px 0;
-    border-bottom: 1px solid #16213d;
+    border-bottom: 1px solid #3c2785;
 }
 
 /* =========================================================
@@ -1530,4 +1530,465 @@ tbody tr:hover {
     text-shadow:
         4px 4px 0 #b432ff,
         7px 7px 0 #6a33dc;
+}
+
+/* =========================================================
+   RESULTS PAGE
+   ========================================================= */
+
+.results-body {
+    min-height: 100vh;
+
+    background:
+        radial-gradient(
+            circle at 50% 0%,
+            #251452,
+            #071126 45%,
+            #050b18 100%
+        );
+
+    color: white;
+}
+
+.results-page {
+    max-width: 1300px;
+
+    margin: 0 auto;
+
+    padding: 45px;
+}
+
+.results-header {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: center;
+
+    margin-bottom: 60px;
+}
+
+.results-subtitle {
+    color: #8f9bb3;
+
+    font-size: 15px;
+
+    text-transform: uppercase;
+}
+
+
+.results-title {
+    text-align: center;
+
+    margin-bottom: 45px;
+}
+
+.results-title > p:first-child {
+    color: #a755ff;
+
+    font-family: "Russo One", sans-serif;
+
+    letter-spacing: 2px;
+}
+
+.results-title h2 {
+    font-family: "Russo One", sans-serif;
+
+    font-size: 42px;
+
+    margin: 10px 0;
+}
+
+
+.results-title > p:last-child {
+    color: #8e9ab2;
+
+    font-size: 18px;
+}
+
+.results-back-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+
+    padding: 14px 28px;
+
+    border-radius: 30px;
+
+    background: linear-gradient(
+        90deg,
+        #596cff,
+        #e25fbd
+    );
+
+    color: white;
+
+    font-family: "Rajdhani", sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+
+    text-decoration: none;
+
+    transition: transform 0.2s ease;
+}
+
+.results-back-button:hover {
+    transform: translateY(-2px);
+}
+
+/* WINNING TEAM */
+
+.winner-card {
+    display: flex;
+
+    align-items: center;
+
+    gap: 25px;
+
+    padding: 30px;
+
+    margin-bottom: 40px;
+
+    border:
+        1px solid #9d4aff;
+
+    border-radius: 18px;
+
+    background:
+        linear-gradient(
+            135deg,
+            rgba(141, 63, 255, .25),
+            rgba(255, 59, 127, .12)
+        );
+
+    box-shadow:
+        0 0 40px
+        rgba(141, 63, 255, .18);
+}
+
+
+.winner-rank {
+    font-family: "Bungee", sans-serif;
+
+    font-size: 54px;
+
+    color: #51dfff;
+}
+
+
+.winner-card small {
+    color: #d156ff;
+
+    font-weight: 700;
+}
+
+
+.winner-card h2 {
+    font-size: 32px;
+
+    margin: 5px 0 10px;
+}
+/* TEAM RESULTS */
+
+.results-ranking {
+    display: grid;
+
+    gap: 22px;
+}
+
+.result-team-card {
+    border:
+        1px solid #24365b;
+
+    border-radius: 16px;
+
+    overflow: hidden;
+
+    background:
+        linear-gradient(
+            145deg,
+            #0e1930,
+            #081125
+        );
+}
+
+.result-team-header {
+    display: grid;
+
+    grid-template-columns:
+        70px
+        1fr
+        160px
+        180px;
+
+    align-items: center;
+
+    gap: 20px;
+
+    padding: 24px;
+}
+
+
+.result-rank {
+    font-family: "Bungee", sans-serif;
+
+    font-size: 26px;
+
+    color: #a84fff;
+}
+
+
+.result-team-header h2 {
+    font-size: 24px;
+}
+
+
+.result-team-header p {
+    color: #8491a9;
+
+    margin-top: 4px;
+}
+
+
+.result-score,
+.result-budget {
+    text-align: right;
+}
+
+
+.result-score small,
+.result-budget small {
+    display: block;
+
+    color: #74819a;
+
+    font-size: 12px;
+}
+
+
+.result-score strong {
+    font-size: 28px;
+
+    color: #52d8ff;
+}
+
+
+.result-budget strong {
+    font-size: 23px;
+
+    color: #37d39b;
+}
+
+/* PLAYER LIST */
+
+.result-roster {
+    border-top:
+        1px solid #1b2947;
+
+    padding: 0 24px 20px;
+}
+
+
+.result-roster-header,
+.result-player {
+    display: flex;
+
+    justify-content: space-between;
+
+    padding: 13px 0;
+
+    border-bottom:
+        1px solid #16233d;
+}
+
+
+.result-roster-header {
+    color: #687690;
+
+    font-size: 12px;
+
+    font-weight: 700;
+}
+
+
+.result-player {
+    color: #c9d2e1;
+}
+
+
+.result-player strong {
+    color: #b85cff;
+}
+
+
+.results-actions {
+    max-width: 400px;
+
+    margin: 45px auto 0;
+}
+
+/* =========================================================
+   TRADES PAGE
+
+   HTML connections:
+   trades.html
+
+   Styles the budget cards, trade forms,
+   and trade layout.
+   ========================================================= */
+
+
+/* Places Budget Trade and Draft Pick Trade side-by-side. */
+
+.trade-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 22px;
+}
+/* Individual trade panel. */
+
+.trade-panel {
+    min-width: 0;
+}
+/* Form layout used by both types of trades. */
+
+.trade-form {
+    display: grid;
+
+    gap: 18px;
+}
+/* Form labels. */
+
+.trade-form label {
+    display: grid;
+
+    gap: 8px;
+
+    color: #aeb8cc;
+
+    font-family:
+        "Rajdhani",
+        sans-serif;
+
+    font-size: 16px;
+
+    font-weight: 700;
+}
+/* Dropdowns and number inputs. */
+
+.trade-form select,
+.trade-form input {
+    width: 100%;
+
+    min-height: 52px;
+
+    padding:
+        0 15px;
+
+    border:
+        1px solid #283a60;
+
+    border-radius: 10px;
+
+    background:
+        #091329;
+
+    color:
+        white;
+
+    outline:
+        none;
+}
+
+/* Highlight trade fields when clicked. */
+
+.trade-form select:focus,
+.trade-form input:focus {
+    border-color:
+        var(--purple);
+
+    box-shadow:
+        0 0 0 2px
+        rgba(
+            141,
+            63,
+            255,
+            .18
+        );
+}
+
+/* Makes trade submit button fill panel. */
+
+.trade-submit {
+    width: 100%;
+
+    margin-top: 5px;
+}
+
+/* =========================================================
+   TEAM BUDGET CARDS
+   ========================================================= */
+
+.trade-budget-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(
+            auto-fit,
+            minmax(170px, 1fr)
+        );
+
+    gap: 14px;
+}
+.trade-budget-card {
+    padding: 18px;
+
+    border:
+        1px solid #1c2d4e;
+
+    border-radius: 12px;
+
+    background:
+        linear-gradient(
+            145deg,
+            #101c34,
+            #091329
+        );
+}
+
+.trade-budget-card span {
+    display: block;
+
+    color:
+        #8491a9;
+
+    margin-bottom:
+        7px;
+}
+
+.trade-budget-card strong {
+    color:
+        var(--green);
+
+    font-family:
+        "Russo One",
+        sans-serif;
+
+    font-size:
+        21px;
+}
+
+/* =========================================================
+   TRADE PAGE RESPONSIVE DESIGN
+   ========================================================= */
+
+@media (max-width: 900px) {
+
+    .trade-grid {
+        grid-template-columns:
+            1fr;
+    }
 }
