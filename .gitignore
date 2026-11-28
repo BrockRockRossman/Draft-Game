@@ -1,1 +1,9 @@
+# macOS files
 .DS_Store
+
+# Python cache files
+__pycache__/
+*.pyc
+
+# PyCharm / IntelliJ project files
+.idea/
