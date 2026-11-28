@@ -15,7 +15,10 @@
   Important Jinja values: teams, players, current_team, current_pick,
   round_number, picks_done, total_picks, revealed, and error.
 -->
-<body data-picks-done="{{ picks_done }}">
+<body
+      data-picks-done="{{ picks_done }}"
+      data-draft-state-url="{{ url_for('draft_state_api') }}"
+>
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
@@ -34,9 +37,10 @@
     <a class="menu-item" href="{{ url_for('teams_page') }}">Teams</a>
     <a class="menu-item" href="{{ url_for('draft_board') }}">Draft Board</a>
 
+
     <p class="menu-title">DRAFT</p>
-    <a class="menu-item" href="#">Trades</a>
-    <a class="menu-item" href="#">Results</a>
+    <a class="menu-item" href="{{ url_for('trades_page') }}">Trades</a>
+    <a class="menu-item" href="{{ url_for('results_page') }}">Results</a>
 
     <p class="menu-title">ADMIN</p>
     <a class="menu-item" href="{{ url_for('welcome') }}">Setup</a>
@@ -179,7 +183,9 @@
             </form>
             <button class="control-button" type="button">Manage Trade</button>
             <a class="control-button control-link" href="{{ url_for('draft_board') }}">View Draft Board</a>
-            <button class="control-button end-button" type="button">End Draft</button>
+            <form action="{{ url_for('end_draft') }}" method="POST">
+              <button class="control-button end-button full-control" type="submit"> End Draft </button>
+            </form>
           </div>
         </section>
       </div>
