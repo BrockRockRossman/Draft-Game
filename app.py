@@ -2,7 +2,7 @@
 # html code
 
 import os
-
+from flask import jsonify
 from flask import Flask, render_template, request, redirect, url_for
 from werkzeug.utils import secure_filename
 from python.teams import Team, Player
@@ -21,6 +21,18 @@ ROUNDS = 10                   # The project uses a 10-round draft
 ALLOWED_EXTENSIONS = {"csv"}  # Only CSV uploads are accepted
 
 #file cvs readers method
+def find_team(team_name):
+    """
+    Finds and returns a Team object
+    using its name.
+    """
+    for team in teams:
+
+        if team.name == team_name:
+            return team
+    raise ValueError(
+        "Team could not be found"
+    )
 
 def allowed_file(filename):
     """Return True only when the uploaded file has an allowed extension"""
@@ -333,7 +345,12 @@ def start_draft():
     except ValueError as error:
         return redirect(url_for("create_teams_page", error=str(error)))
 
-    return redirect(url_for("dashboard"))
+    return redirect(
+        url_for(
+            "dashboard",
+            reset_timer=1
+        )
+    )
 
 
 # MAIN APPLICATION PAGES
@@ -362,6 +379,7 @@ def dashboard():
         picks_done=state["picks_done"],
         total_picks=state["total_picks"],
         draft_complete=state["draft_complete"],
+        draft_active=state["draft_active"],
 
         revealed=request.args.get("revealed"),
         error=request.args.get("error"),
@@ -435,16 +453,6 @@ def draft_pick():
         )
     )
 
-@app.route("/next-pick", methods=["POST"])
-def next_pick():
-    global current_pick_index
-
-    if teams:
-        last_index = len(teams) * ROUNDS - 1
-        current_pick_index = min(current_pick_index + 1, last_index)
-
-    return redirect(request.referrer or url_for("dashboard"))
-
 #Undo the most recent successful player pick.
 @app.route("/undo", methods=["POST"])
 def undo():
@@ -475,6 +483,7 @@ def get_draft_state():
             "picks_done": 0,
             "total_picks": len(teams) * ROUNDS,
             "draft_complete": False,
+            "draft_active": False
         }
 
     picks_done = len(mainDraft.picked_players)
@@ -498,7 +507,231 @@ def get_draft_state():
         "picks_done": picks_done,
         "total_picks": total_picks,
         "draft_complete": draft_complete,
+        "draft_active": mainDraft.active
     }
+@app.route("/draft-state")
+def draft_state_api():
+
+    state = get_draft_state()
+
+    cells = []
+
+    for row in board_rows():
+
+        for cell in row["cells"]:
+
+            cells.append({
+                "index": cell["overall_index"],
+
+                "team": cell["team"].name,
+
+                "player": (
+                    cell["player"].name
+                    if cell["player"]
+                    else None
+                ),
+                "active": cell["active"],
+            })
+
+    return jsonify({
+
+        "current_team": (
+            state["current_team"].name
+            if state["current_team"]
+            else None
+        ),
+
+        "current_pick":
+            state["current_pick"],
+
+        "round_number":
+            state["round_number"],
+
+        "picks_done":
+            state["picks_done"],
+        "total_picks":
+            state["total_picks"],
+
+        "draft_complete":
+            state["draft_complete"],
+
+        "cells":
+            cells,
+    })
+
+@app.route("/end-draft", methods=["POST"])
+def end_draft():
+
+    if mainDraft is None:
+        return redirect(
+            url_for("dashboard")
+        )
+    # Calls the Python method in Draft.py.
+    mainDraft.end_draft()
+
+    # Go to final rankings.
+    return redirect(
+        url_for(
+            "results_page",
+            clear_timer=1
+        )
+    )
+#flask route for the results page. If draft ends, it goes to the results page.
+@app.route("/results")
+def results_page():
+    if mainDraft is None:
+        return redirect(
+            url_for("welcome")
+        )
+    # Call our Python Draft method.
+    if mainDraft.active:
+        return redirect(
+            url_for("dashboard",
+                    error="Results are available after the draft ends."
+                    )
+        )
+        # Use the results saved when End Draft was pressed.
+    return render_template(
+            "results.html",
+            results=mainDraft.results
+        )
+@app.route("/new-game",  methods=["POST"])
+def new_game():
+    global mainDraft
+    global uploaded_filename
+    # Clear previous game's data.
+    teams.clear()
+    players.clear()
+    mainDraft = None
+    uploaded_filename = None
+    return redirect(
+        url_for(
+            "welcome",
+            clear_timer=1
+        )
+    )
+@app.route(
+    "/trade-money",
+    methods=["POST"]
+)
+def trade_money():
+    if mainDraft is None:
+        return redirect(
+            url_for("dashboard")
+        )
+    try:
+        # Convert team name from HTML
+        # into actual Team object.
+        giver = find_team(
+            request.form.get("giver")
+        )
+        receiver = find_team(
+            request.form.get("receiver")
+        )
+        # Convert HTML text into number.
+        amount = float(
+            request.form.get("amount")
+        )
+        # Call our Python Draft method.
+        mainDraft.trade_money(
+            giver,
+            receiver,
+            amount
+        )
+    except (
+        ValueError,
+        TypeError
+    ) as error:
+        return redirect(
+            url_for(
+                "trades_page",
+                error=str(error)
+            )
+        )
+    return redirect(
+        url_for(
+            "trades_page",
+            success="Budget trade completed."
+        )
+    )
+@app.route(
+    "/trade-pick",
+    methods=["POST"]
+)
+def trade_pick():
+    if mainDraft is None:
+        return redirect(
+            url_for("dashboard")
+        )
+    try:
+        giver = find_team(
+            request.form.get("giver")
+        )
+        receiver = find_team(
+            request.form.get("receiver")
+        )
+        pick_number = int(
+            request.form.get("pick_number")
+        )
+        # User sees Pick #1,
+        # but Python uses spot 0.
+        spot = pick_number - 1
+        # Call Draft.py method.
+        mainDraft.trade_pick(
+            spot,
+            giver,
+            receiver
+        )
+    except (
+        ValueError,
+        TypeError
+    ) as error:
+        return redirect(
+            url_for(
+                "trades_page",
+                error=str(error)
+            )
+        )
+    return redirect(
+        url_for(
+            "trades_page",
+            success="Draft pick traded successfully."
+        )
+    )
+@app.route("/trades")
+def trades_page():
+
+    if mainDraft is None:
+        return redirect(
+            url_for("dashboard")
+        )
+    picks_done = len(
+        mainDraft.picked_players
+    )
+    future_picks = []
+    for spot in range(
+        picks_done,
+        len(mainDraft.turn_order)
+    ):
+        team = mainDraft.turn_order[
+            spot
+        ]
+        future_picks.append({
+            "number": spot + 1,
+            "team": team
+        })
+    return render_template(
+        "trades.html",
+        teams=teams,
+        future_picks=future_picks,
+
+        error=request.args.get(
+            "error"
+        ),
+        success=request.args.get(
+            "success"
+        )
+    )
 
 if __name__ == "__main__":
     app.run(debug=True)
