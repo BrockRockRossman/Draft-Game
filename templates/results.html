@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0">
+    <title>
+        Draft Day | Results
+    </title>
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Bungee&family=Rajdhani:wght@400;500;600;700&family=Russo+One&display=swap"
+        rel="stylesheet">
+
+</head>
+<body class="results-body">
+<main class="results-page">
+    <header class="results-header">
+        <div>
+            <p class="results-subtitle">
+                NFL MOCK DRAFT SIMULATOR
+            </p>
+            <h1 class="draftday-brand">
+                DRAFTDAY
+            </h1>
+        </div>
+        <a
+                class="results-back-button"
+                href="{{ url_for('dashboard') }}">
+            ← Back to Dashboard
+        </a>
+    </header>
+    <!-- PAGE TITLE -->
+    <section class="results-title">
+        <p>
+            DRAFT COMPLETE
+        </p>
+        <h2>
+            FINAL TEAM RANKINGS
+        </h2>
+        <p>
+            Rankings are based on the average overall
+            statistics of each team's drafted players.
+        </p>
+    </section>
+    <!-- WINNER -->
+
+    {% if results %}
+
+    <section class="winner-card">
+
+        <span class="winner-rank">
+            #1
+        </span>
+
+        <div>
+
+            <small>
+                DRAFT CHAMPION
+            </small>
+
+            <h2>
+                {{ results[0].team.name }}
+            </h2>
+
+            <p>
+                Overall Score:
+                {{ "%.2f"|format(results[0].overall) }}
+            </p>
+
+            <p>
+                Remaining Budget:
+                ${{ "%.2f"|format(results[0].budget) }}
+            </p>
+
+        </div>
+
+    </section>
+
+    {% endif %}
+
+
+
+    <!-- TEAM RANKINGS -->
+
+    <section class="results-ranking">
+
+        {% for result in results %}
+
+        <article class="result-team-card">
+
+
+            <div class="result-team-header">
+
+                <div class="result-rank">
+                    #{{ result.rank }}
+                </div>
+
+                <div>
+
+                    <h2>
+                        {{ result.team.name }}
+                    </h2>
+
+                    <p>
+                        {{ result.players|length }}
+                        Players Drafted
+                    </p>
+
+                </div>
+
+                <div class="result-score">
+
+                    <small>
+                        OVERALL
+                    </small>
+
+                    <strong>
+                        {{ "%.2f"|format(result.overall) }}
+                    </strong>
+
+                </div>
+
+                <div class="result-budget">
+
+                    <small>
+                        BUDGET LEFT
+                    </small>
+
+                    <strong>
+                        ${{ "%.2f"|format(result.budget) }}
+                    </strong>
+                </div>
+            </div>
+            <!-- TEAM PLAYERS -->
+
+            <div class="result-roster">
+
+                <div class="result-roster-header">
+
+                    <span>
+                        PLAYER
+                    </span>
+
+                    <span>
+                        OVERALL
+                    </span>
+                </div>
+                {% for item in result.players %}
+                <div class="result-player">
+                    <span>
+                        #{{ item.player.number }}
+                        {{ item.player.name }}
+                    </span>
+                    <strong>
+                        {{ "%.2f"|format(item.overall) }}
+                    </strong>
+                </div>
+                {% endfor %}
+            </div>
+        </article>
+        {% endfor %}
+    </section>
+    <!-- START ANOTHER GAME -->
+    <form
+        action="{{ url_for('new_game') }}"
+        method="POST"
+        class="results-actions">
+        <button
+            class="setup-gradient-button"
+            type="submit">
+            START NEW GAME
+        </button>
+    </form>
+</main>
+<script
+    src="{{ url_for('static', filename='script.js') }}">
+</script>
+</body>
+</html>
