@@ -15,7 +15,8 @@
   board_rows is created in app.py from the Draft object's turn_order and picks.
   current_team/current_pick/round_number come from get_draft_state().
 -->
-<body data-draft-state-url="{{ url_for('draft_state_api') }}">
+<body data-draft-state-url="{{ url_for('draft_state_api') }}"
+  data-draft-active="{{ 'true' if draft_active else 'false' }}">
 <div class="app">
     <aside class="sidebar">
         <div class="brand">
@@ -33,14 +34,17 @@
         <a class="menu-item" href="{{ url_for('players_page') }}">Available Players</a>
         <a class="menu-item" href="{{ url_for('teams_page') }}">Teams</a>
         <a class="menu-item active" href="{{ url_for('draft_board') }}">Draft Board</a>
+
+        <p class="menu-title">DRAFT</p>
         <a class="menu-item" href="{{ url_for('trades_page') }}">Trades</a>
+        <a class="menu-item" href="{{ url_for('results_page') }}">Results</a>
     </aside>
 
     <main class="main draft-board-page">
         <div class="draft-board-topbar">
             <div>
                 <h1>Draft board</h1>
-                <p>Check the turns and picks of all teams</p>
+                <p>Live draftboard to check the turns and picks across all teams!</p>
             </div>
 
             <div class="board-timer-card">
@@ -83,12 +87,14 @@
                                         >
                                             <div class="pick-team-name">{{ cell.team.name }}</div>
                                             <div class="pick-status">
-                                                {% if cell.player %}
-                                                <div class="pick-player-name">{{ cell.player.name }}</div>
+                                               {% if cell.player %}
+                                                    <div class="pick-player-name">{{ cell.player.name }}</div>
+                                                {% elif cell.skipped %}
+                                                    <div class="pick-skipped">SKIPPED</div>
                                                 {% elif cell.active %}
-                                                <div class="on-clock-label">ON THE CLOCK</div>
+                                                    <div class="on-clock-label">ON THE CLOCK</div>
                                                 {% else %}
-                                                <div class="pick-pending">—</div>
+                                                    <div class="pick-pending">—</div>
                                                 {% endif %}
                                             </div>
                                         </td>
