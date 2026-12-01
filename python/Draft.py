@@ -193,6 +193,17 @@ class Draft:
             raise ValueError("That team doesn't own that pick")
         self.turn_order[spot] = receiver  # puts the receiver in that spot
 
+    # two teams swap picks, so both keep the same number of picks
+    def swap_picks(self, my_spot, their_spot):
+        if my_spot < len(self.pick_results) or their_spot < len(self.pick_results):
+            raise ValueError("That pick already happened")
+
+        me = self.turn_order[my_spot]
+        them = self.turn_order[their_spot]
+
+        self.turn_order[my_spot] = them
+        self.turn_order[their_spot] = me
+
 # adds a team to the teams list if it follows the rules
 # teams is a list of Team objects, made outside this file with teams = [] (see test_draft.py)
 def add_team(teams, name, logo, budget):
@@ -228,3 +239,4 @@ def draft_order(teams, rounds=10):
         else:
             turn_order = turn_order + backward   # odd rounds (1, 3, 5...)
     return turn_order
+
