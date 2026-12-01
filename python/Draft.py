@@ -12,19 +12,19 @@ class Draft:
         self.available = players                     # LIST of Player objects nobody has picked yet
         self.turn_order = draft_order(teams, rounds)  # LIST of Team objects: whose turn each spot is
         self.picked_players = []   # LIST of Player objects, in the order they were picked
-        #self.pick_results = []  #for every completed turn instead of just draft players
+        self.pick_results = []  #for every completed turn instead of just draft players
         self.active = True
         self.results = None
 
         # finds the Team object whose turn it is
     def current_team(self):
-        picks_done = len(self.picked_players)  # NUMBER: how many picks have happened
-        total_turns = len(self.turn_order)  # NUMBER: how many turns the whole draft has
-        if picks_done >= total_turns:
+        turns_done = len(self.pick_results)
+        total_turns = len(self.turn_order)
+
+        if turns_done >= total_turns:
             raise ValueError("The draft is over")
-        next_spot = picks_done  # NUMBER: the spot of the next turn (0 picks done = spot 0)
-        team = self.turn_order[next_spot]  # Team object at that spot
-        return team
+
+        return self.turn_order[turns_done]
 
     # picks a player by their number for the team whose turn it is
     def pick_player(self, number):
@@ -51,49 +51,56 @@ class Draft:
         self.available.remove(player)      # takes the player out of the available list
         self.picked_players.append(player)  # adds the player to the picked list (used for undo)
         # Marks this turn as completed
-        #self.pick_results.append(player)
+        self.pick_results.append(player)
         return player
 
     # undoes the last pick: player goes back and the team gets its money back
     def undo_pick(self):
         if not self.active:
             raise ValueError("The draft has ended")
-        if len(self.picked_players) == 0:
+        if not self.pick_results:
             raise ValueError("There's nothing to undo")
-        player = self.picked_players.pop() # takes the last Player object off the picked list
-        #if result is None:
-            #return
-        #player = result
+
+        result = self.pick_results.pop() # takes the last Player object off the picked list
+        if result is None:
+            return
+        player = result
         team = player.team                  # the Team object that picked them
+
         team.budget = team.budget + player.price
         team.roster.remove(player)          # takes the player off the roster list
         player.team = None                  # the player isn't on a team anymore
         self.available.append(player)     # puts the player back in the available list
-        #self.picked_players.remove(player) #Remove from actual drafted players
+
         # the picked list got smaller, so it goes back to that team's turn
         # Ends the current draft without deleting the results.
+        if self.picked_players and self.picked_players[-1] is player:
+            self.picked_players.pop()
+        else:
+            self.picked_players.remove(player)
 
-    #def next_pick(self):
-        #if not self.active:
-           # raise ValueError("The draft has ended")
-        #if len(self.pick_results) >= len(self.turn_order):
-           # raise ValueError("The draft is already complete")
-        #skipped_team = self.current_team() #Storage which team is being skipped
-       # self.pick_results.append(None)
-        #return skipped_team
+        return player
+
+        # moves to the next draft turn without selecting a player
+
+    def next_pick(self):
+        if not self.active:
+            raise ValueError("The draft has ended")
+
+        if len(self.pick_results) >= len(self.turn_order):
+            raise ValueError("The draft is already complete")
+
+        skipped_team = self.current_team()
+
+        # None marks a completed turn with no drafted player.
+        self.pick_results.append(None)
+
+        return skipped_team
 
 
     # Calculates one player's overall score using Stat1-Stat4.
     def player_overall(self, player):
-
-        stats = [
-            float(getattr(player, "stat1", 0)),
-            float(getattr(player, "stat2", 0)),
-            float(getattr(player, "stat3", 0)),
-            float(getattr(player, "stat4", 0))
-        ]
-
-        return sum(stats) / len(stats)
+        return float(getattr(player, "overall", 0))
 
     # Calculates and ranks the final team results.
     def calculate_results(self):
@@ -177,10 +184,9 @@ class Draft:
         if spot < 0 or spot >= len(self.turn_order):
             raise ValueError("Invalid draft pick")
 
-        picks_done = len(
-            self.picked_players)  # NUMBER: how many drafted players tell us how many drafts turns happened (unless we use a next.pick method)
+        turns_done = len(self.pick_results)  # NUMBER: how many drafted players tell us how many drafts turns happened (unless we use a next.pick method)
         # Picks before the current position already happened.
-        if spot < picks_done:
+        if spot < turns_done:
             raise ValueError("That pick already happened")
         owner = self.turn_order[spot]  # Team object that owns that spot right now
         if owner != giver:
