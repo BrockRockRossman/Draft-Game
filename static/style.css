@@ -236,7 +236,7 @@ tbody tr:hover {
 .draft-form {
     display: flex;
     gap: 10px;
-    margin-top: 18px;
+    margin-top: 0;
 }
 
 .draft-form input {
@@ -1990,5 +1990,118 @@ tbody tr:hover {
     .trade-grid {
         grid-template-columns:
             1fr;
+    }
+}
+
+/* =========================================================
+   MASTER.CSV ALL-STATS TABLE
+   ========================================================= */
+
+.stats-table-scroll {
+    overflow-x: auto;
+}
+
+.all-stats-table {
+    min-width: 2450px;
+    white-space: nowrap;
+}
+
+.all-stats-table th,
+.all-stats-table td {
+    padding: 10px 12px;
+    font-size: 13px;
+    text-align: center;
+}
+
+.all-stats-table th:first-child,
+.all-stats-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background: #0b162c;
+}
+
+.all-stats-table th:nth-child(2),
+.all-stats-table td:nth-child(2) {
+    position: sticky;
+    left: 74px;
+    z-index: 2;
+    background: #0b162c;
+}
+
+
+/* =========================================================
+   NEXT PICK / DRAFT BOARD SKIP STATE
+   ========================================================= */
+
+.pick-skipped {
+    margin-top: 8px;
+    color: #ff667d;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+}
+
+.draft-ended-message,
+.draft-ended-panel {
+    color: #9aa7bf;
+}
+/* =========================================================
+   RESULTS - FULL PLAYER DETAILS
+   ========================================================= */
+
+.result-roster-grid {
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) 70px 100px 80px;
+    gap: 12px;
+    align-items: center;
+}
+
+.result-player-details {
+    padding: 8px 0 16px;
+    border-bottom: 1px solid #16233d;
+}
+
+.result-player-details summary {
+    cursor: pointer;
+    color: #8fa1c2;
+    font-weight: 700;
+}
+
+.result-stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.result-stat-item {
+    padding: 10px;
+    border: 1px solid #1b2b4b;
+    border-radius: 8px;
+    background: #091329;
+}
+
+.result-stat-item small,
+.result-stat-item strong {
+    display: block;
+}
+
+.result-stat-item small {
+    color: #71809a;
+    margin-bottom: 4px;
+}
+
+@media (max-width: 760px) {
+    .music-controls {
+        grid-template-columns: 1fr;
+    }
+
+    .result-roster-grid {
+        grid-template-columns: 1fr 60px 80px;
+    }
+
+    .result-roster-grid > :nth-child(3) {
+        display: none;
     }
 }
