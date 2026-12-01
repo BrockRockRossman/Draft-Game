@@ -140,7 +140,11 @@
                     >
 
                         <span id="fileLabel">
+                            {% if uploaded_filename %}
+                            {{ uploaded_filename }}
+                            {% else %}
                             CHOOSE CSV
+                            {% endif %}
                         </span>
 
                         <!-- KEEP ID AND NAME -->
