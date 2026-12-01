@@ -26,6 +26,10 @@
     <a class="menu-item active" href="{{ url_for('players_page') }}">Available Players</a>
     <a class="menu-item" href="{{ url_for('teams_page') }}">Teams</a>
     <a class="menu-item" href="{{ url_for('draft_board') }}">Draft Board</a>
+
+    <p class="menu-title">DRAFT</p>
+    <a class="menu-item" href="{{ url_for('trades_page') }}">Trades</a>
+    <a class="menu-item" href="{{ url_for('results_page') }}">Results</a>
   </aside>
 
   <main class="main">
@@ -35,21 +39,43 @@
     </div>
 
     <section class="panel">
-      <div class="table-scroll">
-        <table>
-          <thead><tr><th>ID</th><th>Stat 1</th><th>Stat 2</th><th>Stat 3</th><th>Stat 4</th><th>Cost</th></tr></thead>
+       <div class="table-scroll stats-table-scroll">
+        <table class="all-stats-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>POS</th>
+              {% for stat in stat_columns %}
+                <th>{{ stat }}</th>
+              {% endfor %}
+              <th>OVR</th>
+              <th>COST</th>
+            </tr>
+          </thead>
           <tbody>
           {% for player in players %}
             <tr>
               <td class="player-id">#{{ player.number }}</td>
-              <td>{{ player.stat1|default('—') }}</td>
-              <td>{{ player.stat2|default('—') }}</td>
-              <td>{{ player.stat3|default('—') }}</td>
-              <td>{{ player.stat4|default('—') }}</td>
-              <td>${{ '%.0f'|format(player.price) }}</td>
+              <td><strong>{{ player.position }}</strong></td>
+
+              {% for stat in stat_columns %}
+                {% set value = player.stats.get(stat) %}
+                <td>
+                  {% if value is none %}
+                    —
+                  {% elif '%' in stat %}
+                    {{ '%.1f'|format(value * 100) }}%
+                  {% else %}
+                    {{ value }}
+                  {% endif %}
+                </td>
+              {% endfor %}
+
+              <td><strong>{{ '%.1f'|format(player.overall) }}</strong></td>
+              <td>${{ '%.2f'|format(player.price) }}M</td>
             </tr>
           {% else %}
-            <tr><td colspan="6">No players available.</td></tr>
+            <tr><td colspan="30">No players available.</td></tr>
           {% endfor %}
           </tbody>
         </table>
