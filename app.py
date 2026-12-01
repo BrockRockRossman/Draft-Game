@@ -2,12 +2,12 @@
 # html code
 
 import os
-from flask import jsonify
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, jsonify, redirect, render_template, request, url_for
 from werkzeug.utils import secure_filename
-from python.teams import Team, Player
-from python.readSheet import readSheet
+
 from python.Draft import Draft, add_team, check_ready, draft_order
+from python.player_loader import load_players_from_csv, STAT_COLUMNS
+
 
 # Variable and class setup
 app = Flask(__name__)
@@ -38,108 +38,6 @@ def allowed_file(filename):
     """Return True only when the uploaded file has an allowed extension"""
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
-#Reads the upload file and convert each data row into a Player object so it is pass to mainScreen and availablePlayer
-def load_players_from_csv(file_path):
-
-    # Use our readSheet class
-    sheet = readSheet(file_path)
-
-    # Call the team's getData() method. It returns the CSV as a list of rows.
-    rows = sheet.getData()
-
-    # Do not continue if the uploaded CSV is empty.
-    if not rows:
-        raise ValueError(
-            "The CSV does not contain any data"
-        )
-    # The first CSV row contains the column names.
-    # strip() removes accidental spaces around a header name.
-    headers = [
-        header.strip()
-        for header in rows[0]
-    ]
-    #construct a player object
-    required = {
-        "ID",
-        "FirstName",
-        "LastName",
-        "Price"
-    }
-    #if statement to verify all required columns are present
-    if not required.issubset(set(headers)):
-
-        raise ValueError(
-            "CSV must contain ID, FirstName, "
-            "LastName, and Price columns"
-        )
-
-    loaded_players = []
-
-    # Everything after first row = players
-    for values in rows[1:]:
-
-        # Skip blank rows
-        if not values:
-            continue
-
-     # Convert the row from a list into a dictionary using the CSV headers.
-        row = dict(
-            zip(headers, values)
-        )
-
-        try:
-            # Build the full player name from the first and last name columns.
-            name = (
-                f"{row['FirstName']} "
-                f"{row['LastName']}"
-            ).strip()
-            #player's id
-            number = int(
-                row["ID"]
-            )
-            #price for each player
-            price = float(
-                row["Price"]
-            )
-
-        except (ValueError, TypeError, KeyError):
-            # This catches missing columns or non-numeric ID/price values.
-            raise ValueError(
-                "Invalid player data in CSV"
-            )
-
-        # The current test CSV stores values such as 10000 while the website
-        # displays game budgets/prices on a smaller scale. 10000 becomes 10.
-        if price > 1000:
-            price = price / 1000
-
-        player = Player(
-            name,
-            number,
-            price
-        )
-
-        # Add Stat1, Stat2, Stat3, Stat4, etc.
-        for key, value in row.items():
-
-            if key not in required:
-
-                setattr(
-                    player,
-                    key.lower(),
-                    value
-                )
-
-        loaded_players.append(player)
-
-    if not loaded_players:
-
-        raise ValueError(
-            "The CSV does not contain any players"
-        )
-
-    return loaded_players
-
 #Build the rows/cells that draftBoard.html displays
 def board_rows():
     # With no teams, nothing to display.
@@ -149,25 +47,32 @@ def board_rows():
     # Before the draft starts, show the planned snake order.
     if mainDraft is None:
         turn_order = draft_order(teams, ROUNDS)
-        picked_players = []
+        results = []
         active_index = None
 
     # Once the draft starts, uses the real draft order.
     else:
         turn_order = mainDraft.turn_order
-        picked_players = mainDraft.picked_players
+        results = mainDraft.pick_results
 
         # The next index after the completed picks is the active square
 
-        if len(picked_players) < len(turn_order):
-            active_index = len(picked_players)
+        # Do not show an active cell after End Draft.
+        if mainDraft.active and len(results) < len(turn_order):
+            active_index = len(results)
         else:
             active_index = None
 
     rows = []
 
+    rounds_to_show = (
+        len(turn_order) // len(teams)
+        if teams
+        else 0
+    )
+
     # Create one board row for each draft round.
-    for round_index in range(ROUNDS):
+    for round_index in range(rounds_to_show):
 
         cells = []
 
@@ -175,22 +80,26 @@ def board_rows():
         for turn_index in range(len(teams)):
 
             # Convert round + turn into the overall draft-pick index.
-            overall_index = (
-                round_index * len(teams)
-                + turn_index
-            )
+            overall_index = round_index * len(teams) + turn_index
+
             # The team for this cell comes from the Python snake turn order.
             team = turn_order[overall_index]
 
             # A cell has no player until that overall pick has happened.
             player = None
+            skipped = False
 
-            if overall_index < len(picked_players):
-                player = picked_players[overall_index]
+            if overall_index < len(results):
+                result = results[overall_index]
+                if result is None:
+                    skipped = True
+                else:
+                    player = result
 
             cells.append({
                 "team": team,
                 "player": player,
+                "skipped": skipped,
                 "overall_index": overall_index,
                 "active": overall_index == active_index,
             })
@@ -201,6 +110,51 @@ def board_rows():
         })
 
     return rows
+
+def get_draft_state():
+    """Return the state shared by dashboard, Draft Board and live JSON."""
+    if mainDraft is None:
+        return {
+            "current_team": None,
+            "current_pick": 1,
+            "round_number": 1,
+            "picks_done": 0,
+            "total_picks": len(teams) * ROUNDS,
+            "draft_complete": False,
+            "draft_active": False,
+        }
+
+    turns_done = len(mainDraft.pick_results)
+    total_picks = len(mainDraft.turn_order)
+
+    all_turns_done = turns_done >= total_picks
+    draft_complete = all_turns_done or not mainDraft.active
+
+    if draft_complete:
+        current_team = None
+        current_pick = min(turns_done + 1, total_picks) if total_picks else 0
+
+        if teams:
+            round_number = min(
+                (turns_done // len(teams)) + 1,
+                ROUNDS,
+            )
+        else:
+            round_number = 1
+    else:
+        current_team = mainDraft.current_team()
+        current_pick = turns_done + 1
+        round_number = (turns_done // len(teams)) + 1
+
+    return {
+        "current_team": current_team,
+        "current_pick": current_pick,
+        "round_number": round_number,
+        "picks_done": turns_done,
+        "total_picks": total_picks,
+        "draft_complete": draft_complete,
+        "draft_active": mainDraft.active,
+    }
 
 
 # WELCOME / SETUP
@@ -330,7 +284,7 @@ def create_team():
 #Validate setup and create the single Draft object used by the game.
 @app.route("/start-draft", methods=["POST"])
 def start_draft():
-    global mainDraft, current_pick_index
+    global mainDraft
 
     try:
         # Reuse the team's Python validation: at least 3 teams are required.
@@ -372,7 +326,7 @@ def dashboard():
         "mainScreen.html",
         teams=teams,
         players=available_players,
-
+        stat_columns=STAT_COLUMNS,
         current_team=state["current_team"],
         current_pick=state["current_pick"],
         round_number=state["round_number"],
@@ -380,7 +334,7 @@ def dashboard():
         total_picks=state["total_picks"],
         draft_complete=state["draft_complete"],
         draft_active=state["draft_active"],
-
+        draft_started=mainDraft is not None,
         revealed=request.args.get("revealed"),
         error=request.args.get("error"),
     )
@@ -395,7 +349,7 @@ def teams_page():
 @app.route("/players")
 def players_page():
     available = mainDraft.available if mainDraft is not None else players
-    return render_template("availablePlayers.html", players=available)
+    return render_template("availablePlayers.html", players=available,stat_columns=STAT_COLUMNS)
 
 #Render the visual draft board from the same draft state as dashboard.
 @app.route("/draft-board")
@@ -407,16 +361,60 @@ def draft_board():
         "draftBoard.html",
         teams=teams,
         board_rows=board_rows(),
-
         current_team=state["current_team"],
         current_pick=state["current_pick"],
         round_number=state["round_number"],
         picks_done=state["picks_done"],
         total_picks=state["total_picks"],
         draft_complete=state["draft_complete"],
-
+        draft_active=state["draft_active"],
         rounds=ROUNDS,
     )
+@app.route("/trades")
+def trades_page():
+    if mainDraft is None:
+        return redirect(url_for("dashboard"))
+
+    if not mainDraft.active:
+        return redirect(url_for("results_page"))
+
+    turns_done = len(mainDraft.pick_results)
+    future_picks = []
+
+    for spot in range(turns_done, len(mainDraft.turn_order)):
+        future_picks.append({
+            "number": spot + 1,
+            "team": mainDraft.turn_order[spot],
+        })
+
+    return render_template(
+        "trades.html",
+        teams=teams,
+        future_picks=future_picks,
+        error=request.args.get("error"),
+        success=request.args.get("success"),
+    )
+
+
+@app.route("/results")
+def results_page():
+    if mainDraft is None:
+        return redirect(url_for("welcome"))
+
+    if mainDraft.active:
+        return redirect(
+            url_for(
+                "dashboard",
+                error="Results are available after the draft ends.",
+            )
+        )
+
+    return render_template(
+        "results.html",
+        results=mainDraft.results,
+        stat_columns=STAT_COLUMNS,
+    )
+
 # DRAFT ACTIONS
 
 @app.route("/draft", methods=["POST"])
@@ -453,111 +451,32 @@ def draft_pick():
         )
     )
 
+@app.route("/next-pick", methods=["POST"])
+def next_pick():
+    if mainDraft is None:
+        return redirect(url_for("dashboard"))
+
+    try:
+        mainDraft.next_pick()
+
+    except ValueError as error:
+        return redirect(url_for("dashboard", error=str(error)))
+
+    return redirect(url_for("dashboard", reset_timer=1))
+
 #Undo the most recent successful player pick.
 @app.route("/undo", methods=["POST"])
 def undo():
-
     if mainDraft is not None:
         try:
             # Draft.undo_pick() restores the player's team budget, roster,
             # availability, and team assignment in one Python method.
             mainDraft.undo_pick()
 
-        except ValueError:
-            pass
+        except ValueError as error:
+            return redirect(url_for("dashboard", error=str(error)))
 
-    return redirect(
-        request.referrer
-        or url_for("dashboard")
-    )
-
-def get_draft_state():
-    """Return the current draft information used by both
-    the dashboard and the draft board.
-    """
-    if mainDraft is None:
-        return {
-            "current_team": None,
-            "current_pick": 1,
-            "round_number": 1,
-            "picks_done": 0,
-            "total_picks": len(teams) * ROUNDS,
-            "draft_complete": False,
-            "draft_active": False
-        }
-
-    picks_done = len(mainDraft.picked_players)
-    total_picks = len(mainDraft.turn_order)
-
-    draft_complete = picks_done >= total_picks
-
-    if draft_complete:
-        current_team = None
-        current_pick = total_picks
-        round_number = ROUNDS
-    else:
-        current_team = mainDraft.current_team()
-        current_pick = picks_done + 1
-        round_number = (picks_done // len(teams)) + 1
-
-    return {
-        "current_team": current_team,
-        "current_pick": current_pick,
-        "round_number": round_number,
-        "picks_done": picks_done,
-        "total_picks": total_picks,
-        "draft_complete": draft_complete,
-        "draft_active": mainDraft.active
-    }
-@app.route("/draft-state")
-def draft_state_api():
-
-    state = get_draft_state()
-
-    cells = []
-
-    for row in board_rows():
-
-        for cell in row["cells"]:
-
-            cells.append({
-                "index": cell["overall_index"],
-
-                "team": cell["team"].name,
-
-                "player": (
-                    cell["player"].name
-                    if cell["player"]
-                    else None
-                ),
-                "active": cell["active"],
-            })
-
-    return jsonify({
-
-        "current_team": (
-            state["current_team"].name
-            if state["current_team"]
-            else None
-        ),
-
-        "current_pick":
-            state["current_pick"],
-
-        "round_number":
-            state["round_number"],
-
-        "picks_done":
-            state["picks_done"],
-        "total_picks":
-            state["total_picks"],
-
-        "draft_complete":
-            state["draft_complete"],
-
-        "cells":
-            cells,
-    })
+    return redirect(url_for("dashboard", reset_timer=1))
 
 @app.route("/end-draft", methods=["POST"])
 def end_draft():
@@ -576,25 +495,6 @@ def end_draft():
             clear_timer=1
         )
     )
-#flask route for the results page. If draft ends, it goes to the results page.
-@app.route("/results")
-def results_page():
-    if mainDraft is None:
-        return redirect(
-            url_for("welcome")
-        )
-    # Call our Python Draft method.
-    if mainDraft.active:
-        return redirect(
-            url_for("dashboard",
-                    error="Results are available after the draft ends."
-                    )
-        )
-        # Use the results saved when End Draft was pressed.
-    return render_template(
-            "results.html",
-            results=mainDraft.results
-        )
 @app.route("/new-game",  methods=["POST"])
 def new_game():
     global mainDraft
@@ -610,128 +510,91 @@ def new_game():
             clear_timer=1
         )
     )
-@app.route(
-    "/trade-money",
-    methods=["POST"]
-)
+
+@app.route("/trade-money", methods=["POST"])
 def trade_money():
     if mainDraft is None:
-        return redirect(
-            url_for("dashboard")
-        )
+        return redirect(url_for("dashboard"))
+
     try:
-        # Convert team name from HTML
-        # into actual Team object.
-        giver = find_team(
-            request.form.get("giver")
-        )
-        receiver = find_team(
-            request.form.get("receiver")
-        )
-        # Convert HTML text into number.
-        amount = float(
-            request.form.get("amount")
-        )
-        # Call our Python Draft method.
-        mainDraft.trade_money(
-            giver,
-            receiver,
-            amount
-        )
-    except (
-        ValueError,
-        TypeError
-    ) as error:
-        return redirect(
-            url_for(
-                "trades_page",
-                error=str(error)
-            )
-        )
+        giver = find_team(request.form.get("giver"))
+        receiver = find_team(request.form.get("receiver"))
+        amount = float(request.form.get("amount"))
+
+        mainDraft.trade_money(giver, receiver, amount)
+
+    except (ValueError, TypeError) as error:
+        return redirect(url_for("trades_page", error=str(error)))
+
     return redirect(
-        url_for(
-            "trades_page",
-            success="Budget trade completed."
-        )
+        url_for("trades_page", success="Budget trade completed.")
     )
-@app.route(
-    "/trade-pick",
-    methods=["POST"]
-)
+
+
+@app.route("/trade-pick", methods=["POST"])
 def trade_pick():
     if mainDraft is None:
-        return redirect(
-            url_for("dashboard")
-        )
+        return redirect(url_for("dashboard"))
+
     try:
-        giver = find_team(
-            request.form.get("giver")
-        )
-        receiver = find_team(
-            request.form.get("receiver")
-        )
-        pick_number = int(
-            request.form.get("pick_number")
-        )
-        # User sees Pick #1,
-        # but Python uses spot 0.
+        giver = find_team(request.form.get("giver"))
+        receiver = find_team(request.form.get("receiver"))
+        pick_number = int(request.form.get("pick_number"))
+
+        # Human pick #1 corresponds to Python list index 0.
         spot = pick_number - 1
-        # Call Draft.py method.
-        mainDraft.trade_pick(
-            spot,
-            giver,
-            receiver
-        )
-    except (
-        ValueError,
-        TypeError
-    ) as error:
-        return redirect(
-            url_for(
-                "trades_page",
-                error=str(error)
-            )
-        )
+        mainDraft.trade_pick(spot, giver, receiver)
+
+    except (ValueError, TypeError) as error:
+        return redirect(url_for("trades_page", error=str(error)))
+
     return redirect(
-        url_for(
-            "trades_page",
-            success="Draft pick traded successfully."
-        )
+        url_for("trades_page", success="Draft pick traded successfully.")
     )
-@app.route("/trades")
-def trades_page():
 
-    if mainDraft is None:
-        return redirect(
-            url_for("dashboard")
-        )
-    picks_done = len(
-        mainDraft.picked_players
-    )
-    future_picks = []
-    for spot in range(
-        picks_done,
-        len(mainDraft.turn_order)
-    ):
-        team = mainDraft.turn_order[
-            spot
-        ]
-        future_picks.append({
-            "number": spot + 1,
-            "team": team
-        })
-    return render_template(
-        "trades.html",
-        teams=teams,
-        future_picks=future_picks,
+@app.route("/draft-state")
+def draft_state_api():
+    state = get_draft_state()
+    cells = []
 
-        error=request.args.get(
-            "error"
+    for row in board_rows():
+        for cell in row["cells"]:
+            cells.append({
+                "index": cell["overall_index"],
+                "team": cell["team"].name,
+                "player": (
+                    cell["player"].name
+                    if cell["player"]
+                    else None
+                ),
+                "skipped": cell["skipped"],
+                "active": cell["active"],
+            })
+
+    return jsonify({
+        "current_team": (
+            state["current_team"].name
+            if state["current_team"]
+            else None
         ),
-        success=request.args.get(
-            "success"
-        )
-    )
+        "current_pick": state["current_pick"],
+        "round_number": state["round_number"],
+        "picks_done": state["picks_done"],
+        "total_picks": state["total_picks"],
+        "draft_complete": state["draft_complete"],
+        "draft_active": state["draft_active"],
+        "available_count": (
+            len(mainDraft.available)
+            if mainDraft is not None
+            else len(players)
+        ),
+        "current_budget": (
+            state["current_team"].budget
+            if state["current_team"] is not None
+            else None
+        ),
+        "cells": cells,
+    })
 
 if __name__ == "__main__":
     app.run(debug=True)
