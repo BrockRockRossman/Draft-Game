@@ -18,6 +18,7 @@
 <body
       data-picks-done="{{ picks_done }}"
       data-draft-state-url="{{ url_for('draft_state_api') }}"
+      data-draft-active="{{ 'true' if draft_active else 'false' }}">
 >
 <div class="app">
   <aside class="sidebar">
@@ -80,55 +81,35 @@
         <h2 class="green">{% if current_team %}${{ '%.0f'|format(current_team.budget) }}{% else %}—{% endif %}</h2>
       </div>
     </section>
+    {% if draft_active %}
+    <section class="panel">
+      <form
+        class="draft-form"
+        action="{{ url_for('draft_pick') }}"
+        method="POST">
+        <input
+            type="number"
+            id="playerID"
+            name="player_num"
+            placeholder="Enter Player ID"
+            required>
+        <button
+            id="draftButton"
+            class="primary-button"
+            type="submit">
+            Draft Player
+        </button>
+      </form>
+    </section>
+    {% else %}
+    <section class="panel draft-player-panel">
+      <p class="draft-ended-message">
+        The draft is not currently active.
+    </p>
+    </section>
+    {% endif %}
 
-    <section class="dashboard-grid">
-      <div>
-        <section class="panel">
-          <div class="panel-header">
-            <div>
-              <h2>Available Players</h2>
-              <p>Names remain hidden until selected.</p>
-            </div>
-          </div>
-
-          <div class="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th>ID</th>
-                  <th>Stat 1</th>
-                  <th>Stat 2</th>
-                  <th>Stat 3</th>
-                  <th>Stat 4</th>
-                  <th>Cost</th>
-                </tr>
-              </thead>
-              <tbody id="playerTable">
-                {% for player in players %}
-                <tr>
-                  <td class="player-id">#{{ player.number }}</td>
-                  <td>{{ player.stat1|default('—') }}</td>
-                  <td>{{ player.stat2|default('—') }}</td>
-                  <td>{{ player.stat3|default('—') }}</td>
-                  <td>{{ player.stat4|default('—') }}</td>
-                  <td>${{ '%.0f'|format(player.price) }}</td>
-                </tr>
-                {% else %}
-                <tr><td colspan="6">No players loaded.</td></tr>
-                {% endfor %}
-              </tbody>
-            </table>
-          </div>
-
-          <form class="draft-form" action="{{ url_for('draft_pick') }}" method="POST">
-            <input type="number" id="playerID" name="player_num" placeholder="Enter Player ID" required>
-            <button id="draftButton" class="primary-button" type="submit">Draft Player</button>
-          </form>
-        </section>
-<!--
-  Change this part to make a cleaner connection between the HTML and the script.js
--->
-        <section class="panel">
+     <section class="panel">
           <div class="panel-header">
             <h2>Draft Progress</h2>
             <span id="progressText">
@@ -144,8 +125,67 @@
             </div>
           </div>
         </section>
-      </div>
 
+    <section class="dashboard-grid">
+      <div>
+        <section class="panel">
+          <div class="panel-header">
+            <div>
+              <h2>Available Players</h2>
+              <p>Names remain hidden until selected.</p>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table class="players-table">
+              <thead>
+              <tr>
+                <th>
+                  ID
+                </th>
+                <th>
+                  POS
+                </th>
+            {% for stat in stat_columns[:5] %}
+                    <th>{{ stat }}</th>
+                  {% endfor %}
+                  <th>OVR</th>
+                  <th>COST</th>
+                </tr>
+              </thead>
+              <tbody>
+              {% for player in players %}
+                  <tr>
+                    <td class="player-id">#{{ player.number }}</td>
+                    <td><strong>{{ player.position }}</strong></td>
+                    {% for stat in stat_columns[:5] %}
+                    {% set value = player.stats.get(stat) %}
+                    <td>
+                      {% if value is none %}
+                        —
+                    {% elif "%" in stat %}
+                        {{ "%.1f"|format(value * 100) }}%
+                    {% else %}
+                        {{ value }}
+                    {% endif %}
+                </td>
+                    {% endfor %}
+                    <td class="player-overall">
+                      {{ "%.1f"|format(player.overall) }}
+                    </td>
+                    <td>
+                      ${{ "%.2f"|format(player.price) }}M
+                    </td>
+                  </tr>
+            {% else %}
+                  <tr><td colspan="9">No players available.</td></tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+</div>
       <div>
         <section class="current-pick-card">
           <small>CURRENTLY PICKING</small>
@@ -164,7 +204,7 @@
             </div>
             <div class="roster">
               {% for player in team.roster %}
-                <div>{{ player.name }}</div>
+                <div>{{ player.name }} · {{ player.position }} · OVR {{ '%.1f'|format(player.overall) }}</div>
               {% else %}
                 No players drafted yet.
               {% endfor %}
@@ -175,18 +215,34 @@
 
         <section class="panel">
           <div class="panel-header"><h2>Draft Controls</h2></div>
-          <div class="controls">
-            <button class="control-button" id="pauseButton" type="button">Pause Timer</button>
-            <button class="control-button" id="resetButton" type="button">Reset Timer</button>
-            <form action="{{ url_for('undo') }}" method="POST">
-              <button class="control-button full-control" type="submit">Undo Pick</button>
-            </form>
-            <button class="control-button" type="button">Manage Trade</button>
-            <a class="control-button control-link" href="{{ url_for('draft_board') }}">View Draft Board</a>
-            <form action="{{ url_for('end_draft') }}" method="POST">
-              <button class="control-button end-button full-control" type="submit"> End Draft </button>
-            </form>
-          </div>
+            {% if draft_active %}
+            <div class="controls">
+              <button class="control-button" id="pauseButton" type="button">Pause Timer</button>
+              <button class="control-button" id="resetButton" type="button">Reset Timer</button>
+
+              <form action="{{ url_for('undo') }}" method="POST">
+                <button class="control-button full-control" type="submit">Undo Last Turn</button>
+              </form>
+
+              <form action="{{ url_for('next_pick') }}" method="POST">
+                <button class="control-button full-control" type="submit">Next Pick</button>
+              </form>
+
+              <a class="control-button control-link" href="{{ url_for('trades_page') }}">Manage Trade</a>
+              <a class="control-button control-link" href="{{ url_for('draft_board') }}">View Draft Board</a>
+
+              <form action="{{ url_for('end_draft') }}" method="POST">
+                <button class="control-button end-button full-control" type="submit">End Draft</button>
+              </form>
+            </div>
+          {% elif draft_started %}
+            <div class="draft-ended-panel">
+              <p>The draft has ended. The final rankings are saved.</p>
+              <a class="primary-button control-link" href="{{ url_for('results_page') }}">View Results</a>
+            </div>
+          {% else %}
+            <p>Start a draft from the setup page to enable draft controls.</p>
+          {% endif %}
         </section>
       </div>
     </section>
