@@ -4,7 +4,7 @@
 import os
 from flask import Flask, jsonify, redirect, render_template, request, url_for
 from werkzeug.utils import secure_filename
-
+from uuid import uuid4
 from python.Draft import Draft, add_team, check_ready, draft_order
 from python.player_loader import load_players_from_csv, STAT_COLUMNS
 
@@ -19,7 +19,26 @@ mainDraft = None              # Draft object after the game is started
 uploaded_filename = None      # Name shown on the welcome page after upload
 ROUNDS = 10                   # The project uses a 10-round draft
 ALLOWED_EXTENSIONS = {"csv"}  # Only CSV uploads are accepted
+# Image formats allowed for team logos.
+ALLOWED_LOGO_EXTENSIONS = {
+    "png",
+    "jpg",
+    "jpeg",
+    "webp"
+}
 
+# Folder where uploaded team logos are saved.
+LOGO_UPLOAD_FOLDER = os.path.join(
+    app.root_path,
+    "static",
+    "teamLogos"
+)
+
+# Create the folder automatically if it does not exist.
+os.makedirs(
+    LOGO_UPLOAD_FOLDER,
+    exist_ok=True
+)
 #file cvs readers method
 def find_team(team_name):
     """
@@ -37,7 +56,18 @@ def find_team(team_name):
 def allowed_file(filename):
     """Return True only when the uploaded file has an allowed extension"""
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
+def allowed_logo_file(filename):
+    """
+    Return True if the uploaded team logo
+    uses an allowed image extension.
+    """
 
+    return (
+        "." in filename
+        and
+        filename.rsplit(".", 1)[1].lower()
+        in ALLOWED_LOGO_EXTENSIONS
+    )
 #Build the rows/cells that draftBoard.html displays
 def board_rows():
     # With no teams, nothing to display.
@@ -265,21 +295,113 @@ def create_teams_page():
 #Receive one team from the Create Teams form and add it with add_team().
 @app.route("/add-team", methods=["POST"])
 def create_team():
-    name = request.form.get("team_name", "").strip()
-    logo = request.form.get("logo", "").strip()
-    budget_text = request.form.get("budget", "").strip()
+
+    name = request.form.get(
+        "team_name",
+        ""
+    ).strip()
+
+    budget_text = request.form.get(
+        "budget",
+        ""
+    ).strip()
+
+    # Get the uploaded logo from the form.
+    logo_file = request.files.get(
+        "team_logo"
+    )
 
     try:
+
         if not name:
-            raise ValueError("Team name is required")
+            raise ValueError(
+                "Team name is required"
+            )
 
-        budget = float(budget_text)
-        add_team(teams, name, logo, budget)
+        budget = float(
+            budget_text
+        )
 
-    except (ValueError, TypeError) as error:
-        return redirect(url_for("create_teams_page", error=str(error)))
+        # Default is no logo.
+        logo = ""
 
-    return redirect(url_for("create_teams_page"))
+
+        # If the user selected a logo...
+        if (
+            logo_file
+            and
+            logo_file.filename
+        ):
+
+            if not allowed_logo_file(
+                logo_file.filename
+            ):
+                raise ValueError(
+                    "Logo must be PNG, JPG, JPEG, or WEBP"
+                )
+
+
+            # Clean the original filename.
+            original_name = secure_filename(
+                logo_file.filename
+            )
+
+
+            # Create a unique filename so two teams
+            # cannot accidentally overwrite each
+            # other's logo.
+            unique_name = (
+                f"{uuid4().hex}_"
+                f"{original_name}"
+            )
+
+
+            # Full computer path used to save the file.
+            save_path = os.path.join(
+                LOGO_UPLOAD_FOLDER,
+                unique_name
+            )
+
+
+            logo_file.save(
+                save_path
+            )
+
+
+            # This is the path Flask/Jinja will use.
+            logo = (
+                f"teamLogos/"
+                f"{unique_name}"
+            )
+
+
+        # Create the team normally.
+        add_team(
+            teams,
+            name,
+            logo,
+            budget
+        )
+
+
+    except (
+        ValueError,
+        TypeError
+    ) as error:
+
+        return redirect(
+            url_for(
+                "create_teams_page",
+                error=str(error)
+            )
+        )
+
+
+    return redirect(
+        url_for(
+            "create_teams_page"
+        )
+    )
 
 #Validate setup and create the single Draft object used by the game.
 @app.route("/start-draft", methods=["POST"])
@@ -562,6 +684,7 @@ def draft_state_api():
             cells.append({
                 "index": cell["overall_index"],
                 "team": cell["team"].name,
+                "budget": cell["team"].budget,
                 "player": (
                     cell["player"].name
                     if cell["player"]

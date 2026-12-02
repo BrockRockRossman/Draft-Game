@@ -20,13 +20,13 @@
     <header class="setup-header create-teams-header">
           <div class="setup-brand-mark">
               <img
-                      src="{{ url_for('static', filename='brandLogo.png') }}"
+                      src="{{ url_for('static', filename='ball.png') }}"
                       alt="Draft Day Logo"
               >
           </div>
         <div>
             <h1 class="create-teams-title">
-                DRAFT DAY: NFL GAME<br>
+                DRAFT DAY: NBA GAME<br>
                 SIMULATOR </h1>
             <p class="setup-subtitle">Create up to five teams with fun original names, logos and budgets!</p>
         </div>
@@ -42,7 +42,12 @@
                 <div class="setup-message error">{{ error }}</div>
             {% endif %}
 
-            <form action="{{ url_for('create_team') }}" method="POST" class="team-create-form">
+            <form
+                    action="{{ url_for('create_team') }}"
+                    method="POST"
+                    class="team-create-form"
+                    enctype="multipart/form-data"
+            >
                 <label>
                     <span>Name</span>
                     <input name="team_name" type="text" placeholder="Team name" required>
@@ -53,10 +58,14 @@
                     <input name="budget" type="number" min="1" max="1000" step="1" placeholder="100" required>
                 </label>
 
-                <label class="full-field">
-                    <span>Logo</span>
-                    <input name="logo" type="text" placeholder="Optional logo URL">
-                </label>
+            <label class="full-field">
+                <span>Logo</span>
+                <input
+                        name="team_logo"
+                        type="file"
+                        accept=".png,.jpg,.jpeg,.webp"
+                >
+            </label>
 
                 <button class="setup-gradient-button full-field" type="submit" {% if teams|length >= 5 %}disabled{% endif %}>
                     Submit Team

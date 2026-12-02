@@ -22,7 +22,7 @@
    <div class="brand">
         <div class="setup-brand-mark">
               <img
-                      src="{{ url_for('static', filename='brandLogo.png') }}"
+                      src="{{ url_for('static', filename='ball.png') }}"
                       alt="Draft Day Logo"
               >
           </div>
@@ -50,9 +50,16 @@
           <div class="team-page-card">
               <div class="team-title">
                   <h2>{{ team.name }}</h2>
-                  <span class="budget">${{ '%.0f'|format(team.budget) }}</span>
+                  <span class="budget">${{ '%.0f'|format(team.budget) }}M</span>
               </div>
-              {% if team.logo %}<img class="team-logo" src="{{ team.logo }}" alt="{{ team.name }} logo">{% endif %}
+
+           {% if team.logo %}
+              <img
+                      class="team-logo"
+                      src="{{ url_for('static', filename=team.logo) }}"
+                      alt="{{ team.name }} logo">
+              {% endif %}
+
               <h3>Roster</h3>
               <div class="roster">
                   {% for player in team.roster %}
