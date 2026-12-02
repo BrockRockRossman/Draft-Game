@@ -19,13 +19,12 @@
       data-picks-done="{{ picks_done }}"
       data-draft-state-url="{{ url_for('draft_state_api') }}"
       data-draft-active="{{ 'true' if draft_active else 'false' }}">
->
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
         <div class="setup-brand-mark">
               <img
-                      src="{{ url_for('static', filename='brandLogo.png') }}"
+                      src="{{ url_for('static', filename='ball.png') }}"
                       alt="Draft Day Logo"
               >
           </div>
@@ -51,7 +50,7 @@
     <div class="topbar">
       <div>
         <h1>Draft Dashboard</h1>
-        <p>NFL Mock Draft Simulator</p>
+        <p>NBA Mock Draft Simulator</p>
       </div>
       <div class="round-box">Round <span id="roundNumber">{{ round_number }}</span> of 10</div>
     </div>
@@ -78,7 +77,7 @@
       </div>
       <div class="summary-card">
         <p>Team Budget</p>
-        <h2 class="green">{% if current_team %}${{ '%.0f'|format(current_team.budget) }}{% else %}—{% endif %}</h2>
+        <h2 class="green">{% if current_team %}${{ '%.0f'|format(current_team.budget) }}M{% else %}—{% endif %}</h2>
       </div>
     </section>
     {% if draft_active %}
@@ -200,7 +199,7 @@
           <div class="team-card {% if current_team == team %}active{% endif %}">
             <div class="team-title">
               <strong>{{ team.name }}</strong>
-              <span class="budget">${{ '%.0f'|format(team.budget) }}</span>
+              <span class="budget">${{ '%.0f'|format(team.budget) }}M</span>
             </div>
             <div class="roster">
               {% for player in team.roster %}
