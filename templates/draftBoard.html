@@ -22,7 +22,7 @@
         <div class="brand">
               <div class="setup-brand-mark">
               <img
-                      src="{{ url_for('static', filename='brandLogo.png') }}"
+                      src="{{ url_for('static', filename='ball.png') }}"
                       alt="Draft Day Logo"
               >
           </div>
@@ -86,6 +86,7 @@
                                                 data-pick-index = "{{ cell.overall_index }}"
                                         >
                                             <div class="pick-team-name">{{ cell.team.name }}</div>
+                                            <span class="pick-team-budget">${{ "%.2f"|format(cell.team.budget) }}M</span>
                                             <div class="pick-status">
                                                {% if cell.player %}
                                                     <div class="pick-player-name">{{ cell.player.name }}</div>
