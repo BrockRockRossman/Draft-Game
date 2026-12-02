@@ -332,9 +332,13 @@ function updateDraftBoard(state) {
 
         const teamName = element.querySelector(".pick-team-name");
         const status = element.querySelector(".pick-status");
+        const teamBudget = element.querySelector(".pick-team-budget");
 
         if (teamName) {
             teamName.textContent = cell.team;
+        }
+        if (teamBudget) {
+            teamBudget.textContent = "$" + Number(cell.budget).toFixed(2);
         }
 
         if (!status) {
