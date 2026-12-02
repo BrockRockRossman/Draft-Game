@@ -613,8 +613,8 @@ tbody tr:hover {
 
 .player-throw {
     width: 230px;
-    left: 0;
-    bottom: -40px;
+    left: -30px;
+    bottom: -60px;
     opacity: 0.75;
 }
 
@@ -1350,6 +1350,12 @@ tbody tr:hover {
 .pick-team-name {
     font-weight: 900;
     font-size: 15px;
+}
+
+.pick-team-budget {
+    color: #37d39b;
+    font-size: 12px;
+    font-weight: 700;
 }
 
 .pick-player-name {
